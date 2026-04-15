@@ -1,5 +1,5 @@
 /**
- * After `vite build`, fetches WordPress data and writes static HTML per route using `renderToString` only.
+ * After `vite build`, fetches CMS data (WordPress or Contentful per `VITE_CMS_OPTION`) and writes static HTML per route using `renderToString` only.
  * Injected scripts: **only** `site-*.js` (search). The React bundle is stripped — shipped HTML never loads it.
  *
  * Outputs:
@@ -16,17 +16,15 @@ import { StrictMode, type ComponentProps } from "react";
 import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router";
 import { App } from "../src/app/App";
+import { getCmsOption } from "../src/lib/cmsOption";
 import type { InitialBlogData } from "../src/lib/blogTypes";
 import {
   fetchPageBySlug,
   fetchPages,
   fetchPostBySlug,
   fetchPosts,
-  pageTitleText,
-  titleText,
-  type WpPage,
-  type WpPost,
-} from "../src/lib/wp";
+} from "../src/lib/siteContent";
+import { pageTitleText, titleText, type WpPage, type WpPost } from "../src/lib/wp";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, "..");
@@ -34,13 +32,25 @@ const rootDir = resolve(__dirname, "..");
 loadEnv({ path: resolve(rootDir, ".env") });
 loadEnv({ path: resolve(rootDir, ".env.local") });
 
+const cmsOption = getCmsOption();
 const restBase = process.env.VITE_WP_REST_BASE?.trim() ?? "";
 
-if (!restBase) {
+if (cmsOption === "wordpress" && !restBase) {
   console.warn(
-    "[prerender] VITE_WP_REST_BASE is empty — skipping prerender (dist left as client-only shell).",
+    "[prerender] WordPress option: VITE_WP_REST_BASE is empty — skipping prerender (dist left as client-only shell).",
   );
   process.exit(0);
+}
+
+if (cmsOption === "contentful") {
+  const space = process.env.VITE_CONTENTFUL_SPACE_ID?.trim() ?? "";
+  const token = process.env.VITE_CONTENTFUL_ACCESS_TOKEN?.trim() ?? "";
+  if (!space || !token) {
+    console.warn(
+      "[prerender] Contentful option: set VITE_CONTENTFUL_SPACE_ID and VITE_CONTENTFUL_ACCESS_TOKEN — skipping prerender.",
+    );
+    process.exit(0);
+  }
 }
 
 function escapeHtml(s: string): string {

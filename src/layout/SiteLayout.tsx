@@ -1,24 +1,28 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet } from "react-router-dom";
 import { HeaderSearch } from "../components/HeaderSearch";
+import type { CmsOption } from "../lib/cmsOption";
 import type { SiteOutletContext } from "../lib/siteOutlet";
+import { fetchPages } from "../lib/siteContent";
 import { isViteDev } from "../lib/viteEnv";
-import { fetchPages, pageTitleText, type WpPage } from "../lib/wp";
+import { pageTitleText, type WpPage } from "../lib/wp";
 
 type Props = {
+  cmsOption: CmsOption;
   restBase: string;
   initialPagesNav?: WpPage[];
   staticExport: boolean;
 };
 
-export function SiteLayout({ restBase, initialPagesNav, staticExport }: Props) {
+export function SiteLayout({ cmsOption, restBase, initialPagesNav, staticExport }: Props) {
   const [pages, setPages] = useState<WpPage[] | null>(() =>
     initialPagesNav !== undefined ? initialPagesNav : null,
   );
 
   useEffect(() => {
     if (staticExport || initialPagesNav !== undefined) return;
-    if (!isViteDev() || !restBase) return;
+    if (!isViteDev()) return;
+    if (cmsOption === "wordpress" && !restBase) return;
 
     let cancelled = false;
     fetchPages(restBase)
@@ -31,9 +35,9 @@ export function SiteLayout({ restBase, initialPagesNav, staticExport }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [restBase, initialPagesNav, staticExport]);
+  }, [cmsOption, restBase, initialPagesNav, staticExport]);
 
-  const outletContext: SiteOutletContext = { restBase, staticExport };
+  const outletContext: SiteOutletContext = { cmsOption, restBase, staticExport };
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">

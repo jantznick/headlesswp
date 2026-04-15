@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import { getCmsOption, isCmsOptionConfigured } from "../lib/cmsOption";
 import type { InitialBlogData } from "../lib/blogTypes";
 import type { WpPage, WpPost } from "../lib/wp";
 import { PrerenderDataProvider } from "../context/PrerenderDataContext";
@@ -28,14 +29,16 @@ export function App({
   initialPagesNav,
 }: AppProps = {}) {
   const isStaticExport = Boolean(staticExportProp);
+  const cmsOption = getCmsOption();
   const devWpBase = isViteDev() ? ((typeof import.meta !== "undefined" && import.meta.env?.VITE_WP_REST_BASE) || "") : "";
-  const restBase = isStaticExport ? "" : devWpBase;
+  const restBase =
+    isStaticExport ? "" : cmsOption === "wordpress" ? devWpBase : "";
 
-  if (!isStaticExport && !restBase) {
+  if (!isStaticExport && !isCmsOptionConfigured()) {
     return (
       <div className="min-h-screen bg-zinc-50 text-zinc-900">
         <main className="mx-auto max-w-3xl px-4 py-10">
-          <SetupHint />
+          <SetupHint cmsOption={cmsOption} />
         </main>
       </div>
     );
@@ -52,6 +55,7 @@ export function App({
         <Route
           element={
             <SiteLayout
+              cmsOption={cmsOption}
               restBase={restBase}
               initialPagesNav={initialPagesNav}
               staticExport={isStaticExport}
@@ -62,6 +66,7 @@ export function App({
             index
             element={
               <PostList
+                cmsOption={cmsOption}
                 restBase={restBase}
                 initialBlog={initialBlog}
                 staticExport={isStaticExport}

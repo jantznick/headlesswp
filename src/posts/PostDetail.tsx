@@ -4,7 +4,8 @@ import { WpHtmlContent } from "../components/WpHtmlContent";
 import { usePrerenderRouteData } from "../context/PrerenderDataContext";
 import type { SiteOutletContext } from "../lib/siteOutlet";
 import { isViteDev } from "../lib/viteEnv";
-import { fetchPostBySlug, formatPostDate, titleText, type WpPost } from "../lib/wp";
+import { fetchPostBySlug } from "../lib/siteContent";
+import { formatPostDate, titleText, type WpPost } from "../lib/wp";
 
 /**
  * Post body is produced at build time (`renderToString`) from WordPress data.
@@ -18,7 +19,7 @@ export function PostDetail() {
 
 function PostDetailBody() {
   const { slug } = useParams();
-  const { restBase, staticExport } = useOutletContext<SiteOutletContext>();
+  const { cmsOption, restBase, staticExport } = useOutletContext<SiteOutletContext>();
   const { initialPost } = usePrerenderRouteData();
 
   const [devPost, setDevPost] = useState<WpPost | null>(null);
@@ -28,7 +29,10 @@ function PostDetailBody() {
   const post = serverPost ?? devPost;
 
   useEffect(() => {
-    if (serverPost || staticExport || !slug || !isViteDev() || !restBase) {
+    if (serverPost || staticExport || !slug || !isViteDev()) {
+      return;
+    }
+    if (cmsOption === "wordpress" && !restBase) {
       return;
     }
     let cancelled = false;
@@ -40,7 +44,7 @@ function PostDetailBody() {
     return () => {
       cancelled = true;
     };
-  }, [serverPost, staticExport, slug, restBase]);
+  }, [cmsOption, serverPost, staticExport, slug, restBase]);
 
   if (!slug) {
     return (
@@ -54,7 +58,7 @@ function PostDetailBody() {
   }
 
   if (!post) {
-    if (isViteDev() && !staticExport && restBase) {
+    if (isViteDev() && !staticExport && (cmsOption === "contentful" || restBase)) {
       return (
         <div className="space-y-4">
           <p className="text-sm text-zinc-500">Loading post…</p>

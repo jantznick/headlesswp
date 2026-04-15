@@ -1,14 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import type { CmsOption } from "../lib/cmsOption";
 import type { InitialBlogData } from "../lib/blogTypes";
+import { fetchPosts } from "../lib/siteContent";
 import { isViteDev } from "../lib/viteEnv";
-import {
-  excerptText,
-  fetchPosts,
-  formatPostDate,
-  titleText,
-  type WpPost,
-} from "../lib/wp";
+import { excerptText, formatPostDate, titleText, type WpPost } from "../lib/wp";
 
 type ListState =
   | { status: "loading" }
@@ -16,6 +12,7 @@ type ListState =
   | { status: "error"; message: string };
 
 type Props = {
+  cmsOption: CmsOption;
   restBase: string;
   initialBlog?: InitialBlogData;
   staticExport: boolean;
@@ -28,7 +25,7 @@ function stateFromInitial(initial?: InitialBlogData): ListState {
 }
 
 /** Home route: list of blog posts */
-export function PostList({ restBase, initialBlog, staticExport }: Props) {
+export function PostList({ cmsOption, restBase, initialBlog, staticExport }: Props) {
   const [state, setState] = useState<ListState>(() => stateFromInitial(initialBlog));
 
   useEffect(() => {
@@ -40,7 +37,14 @@ export function PostList({ restBase, initialBlog, staticExport }: Props) {
       });
       return;
     }
-    if (!isViteDev() || !restBase) {
+    if (!isViteDev()) {
+      setState({
+        status: "error",
+        message: "Load a prerendered home page or run the dev server with the right CMS env vars.",
+      });
+      return;
+    }
+    if (cmsOption === "wordpress" && !restBase) {
       setState({
         status: "error",
         message: "Set VITE_WP_REST_BASE for local dev, or load a prerendered home page.",
@@ -66,17 +70,23 @@ export function PostList({ restBase, initialBlog, staticExport }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [restBase, initialBlog, staticExport]);
+  }, [cmsOption, restBase, initialBlog, staticExport]);
 
   if (state.status === "error") {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-950">
         <p className="font-medium">Could not load posts</p>
         <p className="mt-2 font-mono text-sm">{state.message}</p>
-        {isViteDev() && (
+        {isViteDev() && cmsOption === "wordpress" && (
           <p className="mt-4 text-sm text-red-900/80">
-            In dev, ensure <code className="rounded bg-red-100 px-1 font-mono">VITE_WP_REST_BASE</code> is
-            set and the site allows REST access from your origin.
+            In dev, ensure <code className="rounded bg-red-100 px-1 font-mono">VITE_WP_REST_BASE</code> is set and
+            the site allows REST access from your origin.
+          </p>
+        )}
+        {isViteDev() && cmsOption === "contentful" && (
+          <p className="mt-4 text-sm text-red-900/80">
+            In dev, ensure Contentful <code className="rounded bg-red-100 px-1 font-mono">VITE_*</code> vars are set
+            (see README).
           </p>
         )}
       </div>
@@ -96,7 +106,7 @@ export function PostList({ restBase, initialBlog, staticExport }: Props) {
   if (state.posts.length === 0) {
     return (
       <p className="text-zinc-600">
-        No posts yet — add a post in WordPress and rebuild the static site.
+        No posts yet — add content in your CMS and rebuild the static site.
       </p>
     );
   }

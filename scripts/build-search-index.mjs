@@ -12,6 +12,12 @@ const rootDir = resolve(__dirname, "..");
 loadEnv({ path: resolve(rootDir, ".env") });
 loadEnv({ path: resolve(rootDir, ".env.local") });
 
+const cmsOption = (process.env.VITE_CMS_OPTION ?? "wordpress").toLowerCase();
+if (cmsOption === "contentful") {
+  console.warn("[search-index] Contentful CMS option — search index not generated yet; skipping.");
+  process.exit(0);
+}
+
 const restBase = process.env.VITE_WP_REST_BASE?.trim() ?? "";
 if (!restBase) {
   console.warn("[search-index] VITE_WP_REST_BASE empty — skipping search JSON files");

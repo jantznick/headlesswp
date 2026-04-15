@@ -4,7 +4,8 @@ import { WpHtmlContent } from "../components/WpHtmlContent";
 import { usePrerenderRouteData } from "../context/PrerenderDataContext";
 import type { SiteOutletContext } from "../lib/siteOutlet";
 import { isViteDev } from "../lib/viteEnv";
-import { fetchPageBySlug, pageTitleText, type WpPage } from "../lib/wp";
+import { fetchPageBySlug } from "../lib/siteContent";
+import { pageTitleText, type WpPage } from "../lib/wp";
 
 /** WordPress page at `/pages/:slug` — HTML from build-time `renderToString` only. */
 export function WpPageDetail() {
@@ -14,7 +15,7 @@ export function WpPageDetail() {
 
 function WpPageDetailBody() {
   const { slug } = useParams();
-  const { restBase, staticExport } = useOutletContext<SiteOutletContext>();
+  const { cmsOption, restBase, staticExport } = useOutletContext<SiteOutletContext>();
   const { initialPage } = usePrerenderRouteData();
 
   const [devPage, setDevPage] = useState<WpPage | null>(null);
@@ -24,7 +25,10 @@ function WpPageDetailBody() {
   const page = serverPage ?? devPage;
 
   useEffect(() => {
-    if (serverPage || staticExport || !slug || !isViteDev() || !restBase) {
+    if (serverPage || staticExport || !slug || !isViteDev()) {
+      return;
+    }
+    if (cmsOption === "wordpress" && !restBase) {
       return;
     }
     let cancelled = false;
@@ -36,7 +40,7 @@ function WpPageDetailBody() {
     return () => {
       cancelled = true;
     };
-  }, [serverPage, staticExport, slug, restBase]);
+  }, [cmsOption, serverPage, staticExport, slug, restBase]);
 
   if (!slug) {
     return (
@@ -50,7 +54,7 @@ function WpPageDetailBody() {
   }
 
   if (!page) {
-    if (isViteDev() && !staticExport && restBase) {
+    if (isViteDev() && !staticExport && (cmsOption === "contentful" || restBase)) {
       return (
         <div className="space-y-4">
           <p className="text-sm text-zinc-500">Loading page…</p>

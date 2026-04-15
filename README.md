@@ -2,7 +2,7 @@
 
 A headless WordPress front end: a React application that reads your site through the WordPress REST API, renders posts and pages on your own domain, and optionally pre-renders static HTML at build time.
 
-WordPress remains the source of truth for content. This repo is the presentation layer.
+By default, WordPress remains the source of truth for content. You can instead set **`VITE_CMS_OPTION=contentful`** and use Contentful’s Delivery API for posts and pages (same UI shapes; search index generation for Contentful is not wired up yet).
 
 ## What it does
 
@@ -26,14 +26,21 @@ WordPress remains the source of truth for content. This repo is the presentation
    npm install
    ```
 
-2. Copy `.env.example` to `.env` and set at least:
+2. Copy `.env.example` to `.env` and choose a **CMS option**:
 
-   - `VITE_WP_REST_BASE` — Your WordPress REST API v2 root, with no trailing slash.
+   - **WordPress (default)** — omit `VITE_CMS_OPTION` or set `VITE_CMS_OPTION=wordpress`, and set `VITE_WP_REST_BASE` to your REST API v2 root (no trailing slash).
 
      Examples:
 
      - WordPress.com: `https://public-api.wordpress.com/wp/v2/sites/yoursite.wordpress.com`
      - Self-hosted: `https://your-domain.com/wp-json/wp/v2`
+
+   - **Contentful** — set `VITE_CMS_OPTION=contentful`, plus `VITE_CONTENTFUL_SPACE_ID` and `VITE_CONTENTFUL_ACCESS_TOKEN` (Delivery API read token). In Contentful, create content types **`sitePost`** and **`sitePage`** (or override with `VITE_CONTENTFUL_*_CONTENT_TYPE`) with at least:
+
+     - **Posts:** `slug` (Short text), `title` (Short text), `excerpt` (Short text, optional), `publishedDate` (Date & time), `body` (Rich text).
+     - **Pages:** `slug`, `title`, `body` (Rich text).
+
+     Rich text is converted to HTML for the same sanitization path as WordPress HTML.
 
 3. Run the Vite dev server:
 
